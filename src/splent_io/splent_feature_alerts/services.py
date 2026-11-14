@@ -6,7 +6,10 @@ its outbox, retried and shown on /admin/mail when it fails. Nothing here
 ever raises into the caller: an alert that cannot go is logged.
 """
 
-import threading
+import fcntl
+import hashlib
+import os
+import tempfile
 import time
 import traceback
 
@@ -15,6 +18,11 @@ from flask_babel import force_locale, gettext
 
 #: Lines of a traceback a mail carries.
 TRACE_LINES = 40
+
+#: Where what was told is remembered: one empty file per alert, its time
+#: the last mail. Shared by every worker of the container, because each
+#: gunicorn worker (and each service_proxy call) has its own memory.
+STATE_DIR = os.path.join(tempfile.gettempdir(), "splent_alerts")
 
 
 def recipients(app=None) -> list[str]:
@@ -36,10 +44,6 @@ def link(endpoint, **values) -> str:
 
 class AlertsService:
     """Sends the alerts. Reached with service_proxy("AlertsService")."""
-
-    def __init__(self):
-        self._lock = threading.Lock()
-        self._told: dict = {}
 
     def send(self, subject: str, lines) -> bool:
         """Mail ``subject`` and ``lines`` (joined by line breaks) to
@@ -65,12 +69,26 @@ class AlertsService:
         """True if ``key`` was told less than ALERTS_QUIET_MINUTES ago;
         otherwise remember it now and return False."""
         span = 60 * max(int(current_app.config.get("ALERTS_QUIET_MINUTES", 30)), 0)
-        now = time.monotonic()
-        with self._lock:
-            self._told = {k: t for k, t in self._told.items() if now - t < span}
-            if key in self._told:
-                return True
-            self._told[key] = now
+        if not span:
+            return False
+        try:
+            os.makedirs(STATE_DIR, exist_ok=True)
+            name = hashlib.sha1(repr(key).encode()).hexdigest()
+            mark = os.path.join(STATE_DIR, name)
+            with open(os.path.join(STATE_DIR, ".lock"), "a") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                now = time.time()
+                try:
+                    if now - os.stat(mark).st_mtime < span:
+                        return True
+                except FileNotFoundError:
+                    pass
+                with open(mark, "w"):
+                    pass
+                os.utime(mark, (now, now))
+                return False
+        except OSError:
+            current_app.logger.exception("alerts: cannot remember %r", key)
             return False
 
     # -- what is told ------------------------------------------------------

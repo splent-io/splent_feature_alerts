@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from splent_io.splent_feature_alerts import signals
+from splent_io.splent_feature_alerts import services, signals
 from splent_io.splent_feature_alerts.services import AlertsService
 
 
@@ -22,8 +22,9 @@ class Outbox:
 
 
 @pytest.fixture
-def outbox(test_app, monkeypatch):
+def outbox(test_app, monkeypatch, tmp_path):
     box = Outbox()
+    monkeypatch.setattr(services, "STATE_DIR", str(tmp_path / "told"))
     from splent_framework.services import service_locator
 
     real = service_locator.service_proxy
@@ -159,13 +160,26 @@ def boom():
 
 
 def test_an_error_is_told_once_while_quiet(outbox):
-    alerts = AlertsService()
-    alerts.error(boom())
-    alerts.error(boom())
+    # A new service each time, as service_proxy hands it out.
+    AlertsService().error(boom())
+    AlertsService().error(boom())
     (mail,) = outbox.sent
     assert mail.subject == "Error: ValueError en /"
     assert "ValueError: bad value" in mail.body
     assert "Traceback" in mail.body
+
+
+def test_the_quiet_is_kept_on_disk_for_every_worker(outbox, tmp_path):
+    import os
+
+    AlertsService().error(boom())
+    (mark,) = [p for p in (tmp_path / "told").iterdir() if p.name != ".lock"]
+    AlertsService().error(boom())
+    assert len(outbox.sent) == 1
+    old = mark.stat().st_mtime - 31 * 60
+    os.utime(mark, (old, old))
+    AlertsService().error(boom())
+    assert len(outbox.sent) == 2
 
 
 def test_errors_can_be_left_out(outbox, test_app, monkeypatch):
@@ -176,9 +190,8 @@ def test_errors_can_be_left_out(outbox, test_app, monkeypatch):
 
 def test_quiet_zero_tells_every_time(outbox, test_app, monkeypatch):
     monkeypatch.setitem(test_app.config, "ALERTS_QUIET_MINUTES", 0)
-    alerts = AlertsService()
-    alerts.error(boom())
-    alerts.error(boom())
+    AlertsService().error(boom())
+    AlertsService().error(boom())
     assert len(outbox.sent) == 2
 
 
