@@ -52,7 +52,7 @@ msgid "Where: %(where)s"
 msgstr ""
 
 #, python-format
-msgid "When: %(start)s → %(end)s"
+msgid "When: %(when)s"
 msgstr ""
 
 #, python-format

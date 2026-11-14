@@ -93,26 +93,18 @@ class AlertsService:
                 ],
             )
 
-    def reservation_pending(self, r):
-        from splent_io.splent_feature_reservations import timeutil
-        from splent_io.splent_feature_reservations.services import nodes_label
-
+    def reservation_pending(self, r, when="", where=""):
         with _locale():
             who = r.user.email if getattr(r, "user", None) else "?"
-            what = r.model
             self.send(
                 gettext("Booking to approve: %(who)s", who=who),
                 [
                     gettext("%(who)s booked and waits for approval.", who=who),
                     "",
                     gettext("Mode: %(mode)s", mode=r.mode),
-                    gettext("What: %(what)s", what=what) if what else None,
-                    gettext("Where: %(where)s", where=nodes_label(r.node_list)),
-                    gettext(
-                        "When: %(start)s → %(end)s",
-                        start=timeutil.pretty(r.start),
-                        end=timeutil.pretty(r.end),
-                    ),
+                    gettext("What: %(what)s", what=r.model) if r.model else None,
+                    gettext("Where: %(where)s", where=where) if where else None,
+                    gettext("When: %(when)s", when=when) if when else None,
                     gettext("Memory: %(gb)s GB", gb=r.memory_gb),
                     gettext("Note: %(note)s", note=r.note) if r.note else None,
                     "",

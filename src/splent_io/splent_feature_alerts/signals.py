@@ -39,7 +39,11 @@ def on_user_registered(sender, user, **kwargs):
 @connect_signal("reservation-pending", "splent_feature_alerts")
 def on_reservation_pending(sender, reservation, **kwargs):
     try:
-        _alerts().reservation_pending(reservation)
+        _alerts().reservation_pending(
+            reservation,
+            when=kwargs.get("when") or "",
+            where=kwargs.get("where") or "",
+        )
     except Exception:
         current_app.logger.exception("booking alert failed")
 

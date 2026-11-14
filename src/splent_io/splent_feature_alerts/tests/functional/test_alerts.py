@@ -140,11 +140,14 @@ def test_a_booking_that_waits(outbox):
         memory_gb=40,
         note="",
     )
-    AlertsService().reservation_pending(r)
+    AlertsService().reservation_pending(r, "lun 16 nov 10:00 – 11:30", "Spark 1")
     (mail,) = outbox.sent
     assert mail.subject == "Reserva por aprobar: ada@us.es"
     assert "Modo: code" in mail.body
     assert "Memoria: 40 GB" in mail.body
+    assert "Cuándo: lun 16 nov 10:00 – 11:30" in mail.body
+    assert "Dónde: Spark 1" in mail.body
+    assert "Qué:" not in mail.body
     assert_link(mail, "reservations.admin_pending", "/")
 
 

@@ -52,8 +52,8 @@ msgid "Where: %(where)s"
 msgstr "Dónde: %(where)s"
 
 #, python-format
-msgid "When: %(start)s → %(end)s"
-msgstr "Cuándo: %(start)s → %(end)s"
+msgid "When: %(when)s"
+msgstr "Cuándo: %(when)s"
 
 #, python-format
 msgid "Memory: %(gb)s GB"
