@@ -89,11 +89,7 @@ class AlertsService:
                     else None,
                     gettext("Reason: %(reason)s", reason=reason) if reason else None,
                     "",
-                    gettext(
-                        "Decide: %(url)s", url=link("account_approval.admin_requests")
-                    )
-                    if link("account_approval.admin_requests")
-                    else None,
+                    _link_line("Decide: %(url)s", "account_approval.admin_requests"),
                 ],
             )
 
@@ -103,7 +99,7 @@ class AlertsService:
 
         with _locale():
             who = r.user.email if getattr(r, "user", None) else "?"
-            what = r.model or r.mode
+            what = r.model
             self.send(
                 gettext("Booking to approve: %(who)s", who=who),
                 [
@@ -120,7 +116,7 @@ class AlertsService:
                     gettext("Memory: %(gb)s GB", gb=r.memory_gb),
                     gettext("Note: %(note)s", note=r.note) if r.note else None,
                     "",
-                    gettext("Decide: %(url)s", url=link("reservations.admin_pending")),
+                    _link_line("Decide: %(url)s", "reservations.admin_pending"),
                 ],
             )
 
@@ -140,7 +136,7 @@ class AlertsService:
                     "",
                 ]
             lines.append(
-                gettext("Incidents: %(url)s", url=link("lab_sessions.admin_incidents"))
+                _link_line("Incidents: %(url)s", "lab_sessions.admin_incidents")
             )
             first = incidents[0]
             subject = (
@@ -201,6 +197,13 @@ class AlertsService:
                     ),
                 ],
             )
+
+
+def _link_line(message, endpoint):
+    """``message`` with the address of ``endpoint``, or None (no line) when
+    the product has no such page."""
+    url = link(endpoint)
+    return gettext(message, url=url) if url else None
 
 
 def _locale():

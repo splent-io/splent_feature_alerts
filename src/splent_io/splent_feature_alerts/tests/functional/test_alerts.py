@@ -44,6 +44,16 @@ def outbox(test_app, monkeypatch):
         yield box
 
 
+def assert_link(mail, endpoint, path):
+    """The page's address when the product has it; no empty line otherwise."""
+    from flask import current_app
+
+    if endpoint in current_app.view_functions:
+        assert "https://spark.example.org" + path in mail.body
+    else:
+        assert "https://" not in mail.body and ": \n" not in mail.body
+
+
 def test_nobody_to_tell_sends_nothing(outbox, test_app, monkeypatch):
     monkeypatch.setitem(test_app.config, "ALERTS_TO", " ")
     assert AlertsService().send("x", ["y"]) is False
@@ -73,7 +83,7 @@ def test_an_account_request_in_spanish_with_its_link(outbox):
     assert mail.subject == "Solicitud de cuenta: Ada Lovelace"
     assert "Correo: ada@us.es" in mail.body
     assert "Motivo: Tesis" in mail.body
-    assert "https://spark.example.org/admin/account-requests" in mail.body
+    assert_link(mail, "account_approval.admin_requests", "/admin/account-requests")
 
 
 def test_a_sign_up_is_told_but_an_account_an_admin_opens_is_not(outbox, monkeypatch):
@@ -109,7 +119,7 @@ def test_one_incident_names_the_machine_in_the_subject(outbox):
     assert "[mining] Spark 1: xmrig killed" in mail.body
     assert "Quién: ada@us.es" in mail.body
     assert "Reserva: 7" in mail.body
-    assert "https://spark.example.org/sessions/admin/incidents" in mail.body
+    assert_link(mail, "lab_sessions.admin_incidents", "/sessions/admin/incidents")
 
 
 def test_several_incidents_go_in_one_mail(outbox):
@@ -135,7 +145,7 @@ def test_a_booking_that_waits(outbox):
     assert mail.subject == "Reserva por aprobar: ada@us.es"
     assert "Modo: code" in mail.body
     assert "Memoria: 40 GB" in mail.body
-    assert "https://spark.example.org/" in mail.body
+    assert_link(mail, "reservations.admin_pending", "/")
 
 
 def boom():
