@@ -1,0 +1,97 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: splent_feature_alerts\n"
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, python-format
+msgid "Account request: %(who)s"
+msgstr "Solicitud de cuenta: %(who)s"
+
+#, python-format
+msgid "%(who)s asks for an account."
+msgstr "%(who)s pide una cuenta."
+
+#, python-format
+msgid "Email: %(email)s"
+msgstr "Correo: %(email)s"
+
+#, python-format
+msgid "Profile: %(profile)s"
+msgstr "Perfil: %(profile)s"
+
+#, python-format
+msgid "Reason: %(reason)s"
+msgstr "Motivo: %(reason)s"
+
+#, python-format
+msgid "Decide: %(url)s"
+msgstr "Decidir: %(url)s"
+
+#, python-format
+msgid "Booking to approve: %(who)s"
+msgstr "Reserva por aprobar: %(who)s"
+
+#, python-format
+msgid "%(who)s booked and waits for approval."
+msgstr "%(who)s ha reservado y espera tu aprobación."
+
+#, python-format
+msgid "Mode: %(mode)s"
+msgstr "Modo: %(mode)s"
+
+#, python-format
+msgid "What: %(what)s"
+msgstr "Qué: %(what)s"
+
+#, python-format
+msgid "Where: %(where)s"
+msgstr "Dónde: %(where)s"
+
+#, python-format
+msgid "When: %(start)s → %(end)s"
+msgstr "Cuándo: %(start)s → %(end)s"
+
+#, python-format
+msgid "Memory: %(gb)s GB"
+msgstr "Memoria: %(gb)s GB"
+
+#, python-format
+msgid "Note: %(note)s"
+msgstr "Nota: %(note)s"
+
+#, python-format
+msgid "Who: %(email)s"
+msgstr "Quién: %(email)s"
+
+#, python-format
+msgid "Booking: %(id)s"
+msgstr "Reserva: %(id)s"
+
+#, python-format
+msgid "Model: %(model)s"
+msgstr "Modelo: %(model)s"
+
+#, python-format
+msgid "Incidents: %(url)s"
+msgstr "Incidencias: %(url)s"
+
+#, python-format
+msgid "Incident on Spark %(node)s: %(summary)s"
+msgstr "Incidencia en el Spark %(node)s: %(summary)s"
+
+#, python-format
+msgid "%(n)s incidents (%(kinds)s)"
+msgstr "%(n)s incidencias (%(kinds)s)"
+
+#, python-format
+msgid "Error: %(type)s in %(where)s"
+msgstr "Error: %(type)s en %(where)s"
+
+#, python-format
+msgid "The same error stays quiet for %(n)s minutes."
+msgstr "El mismo error no se vuelve a avisar en %(n)s minutos."
+

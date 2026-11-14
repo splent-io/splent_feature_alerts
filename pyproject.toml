@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=80.3.1", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "splent_feature_alerts"
+version = "0.0.1"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "LGPL-3.0-or-later"
+license-files = ["COPYING", "COPYING.LESSER"]
+
+dependencies = [
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+exclude = ["*.tests", "*.tests.*"]
+
+[tool.setuptools.package-data]
+"splent_io.splent_feature_alerts" = [
+    "assets/vendor/**/LICENSE*",
+    "assets/vendor/**/*.LICENSE*",
+    "assets/vendor/**/NOTICE*",
+    "assets/vendor/**/notices.txt",
+    "assets/vendor/**/license.md",
+    "assets/js/**/LICENSE*",
+    "assets/js/**/*.LICENSE*",
+    "assets/js/**/NOTICE*",
+    "assets/js/**/notices.txt",
+    "assets/js/**/license.md",
+]
+
+[tool.splent]
+cli_version = "1.63.1"
+
+[tool.splent.contract]
+description = "Mails the administrators account requests, bookings to approve, incidents on the machines and errors"
+
+[tool.splent.contract.provides]
+routes       = []
+blueprints   = ["alerts_bp"]
+models       = []
+commands     = ["test"]
+hooks        = []
+services     = ["AlertsService"]
+signals      = []
+translations = ["es"]
+docker       = []
+
+[tool.splent.contract.provides.commands_help]
+test = { usage = "", help = "Send a test alert to ALERTS_TO now." }
+
+[tool.splent.contract.requires]
+features = ["mail", "auth"]
+features_optional = ["account_approval", "lab_sessions", "reservations"]
+env_vars = ["ALERTS_TO", "ALERTS_SITE_URL", "ALERTS_ERRORS", "ALERTS_QUIET_MINUTES"]
+signals  = ["lab-incident", "reservation-pending", "user-registered"]
+
+[tool.splent.contract.extensible]
+services  = ["AlertsService"]
+templates = []
+models    = []
+hooks     = []
+routes    = false
+
+[tool.splent.config]
+ALERTS_TO = ""
+ALERTS_SITE_URL = ""
+ALERTS_ERRORS = "true"
+ALERTS_QUIET_MINUTES = "30"

@@ -1,0 +1,176 @@
+"""What each alert says and to whom, with the mail service replaced by a
+list."""
+
+from datetime import datetime
+from types import SimpleNamespace
+
+import pytest
+
+from splent_io.splent_feature_alerts import signals
+from splent_io.splent_feature_alerts.services import AlertsService
+
+
+class Outbox:
+    def __init__(self):
+        self.sent = []
+
+    def send(self, to, subject, body, html=None, sensitive=None, hold=None):
+        self.sent.append(
+            SimpleNamespace(to=to, subject=subject, body=body, sensitive=sensitive)
+        )
+        return True
+
+
+@pytest.fixture
+def outbox(test_app, monkeypatch):
+    box = Outbox()
+    from splent_framework.services import service_locator
+
+    real = service_locator.service_proxy
+    monkeypatch.setattr(
+        service_locator,
+        "service_proxy",
+        lambda name: box if name == "MailService" else real(name),
+    )
+    for key, value in {
+        "ALERTS_TO": "boss@us.es, other@us.es",
+        "ALERTS_SITE_URL": "https://spark.example.org/",
+        "ALERTS_ERRORS": True,
+        "ALERTS_QUIET_MINUTES": 30,
+        "BABEL_DEFAULT_LOCALE": "es",
+    }.items():
+        monkeypatch.setitem(test_app.config, key, value)
+    with test_app.test_request_context("/"):
+        yield box
+
+
+def test_nobody_to_tell_sends_nothing(outbox, test_app, monkeypatch):
+    monkeypatch.setitem(test_app.config, "ALERTS_TO", " ")
+    assert AlertsService().send("x", ["y"]) is False
+    assert outbox.sent == []
+
+
+def test_alerts_go_to_everyone_listed_and_can_be_retried(outbox):
+    assert AlertsService().send("Hola", ["a", None, "b"]) is True
+    (mail,) = outbox.sent
+    assert mail.to == ["boss@us.es", "other@us.es"]
+    assert mail.body == "a\nb\n"
+    assert mail.sensitive is False
+
+
+def test_a_mail_service_that_fails_is_only_logged(outbox, monkeypatch):
+    def broken(*a, **k):
+        raise RuntimeError("smtp down")
+
+    monkeypatch.setattr(outbox, "send", broken)
+    assert AlertsService().send("x", ["y"]) is False
+
+
+def test_an_account_request_in_spanish_with_its_link(outbox):
+    user = SimpleNamespace(email="ada@us.es")
+    AlertsService().account_requested(user, "Ada Lovelace", "pdi", "Tesis")
+    (mail,) = outbox.sent
+    assert mail.subject == "Solicitud de cuenta: Ada Lovelace"
+    assert "Correo: ada@us.es" in mail.body
+    assert "Motivo: Tesis" in mail.body
+    assert "https://spark.example.org/admin/account-requests" in mail.body
+
+
+def test_a_sign_up_is_told_but_an_account_an_admin_opens_is_not(outbox, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        signals,
+        "_alerts",
+        lambda: SimpleNamespace(account_requested=lambda *a, **k: calls.append(k)),
+    )
+    signals.on_user_registered(
+        None, user=SimpleNamespace(email="a@us.es"), full_name="A", profile="pdi"
+    )
+    assert calls == [{"full_name": "A", "profile": "pdi", "reason": ""}]
+
+
+def incident(kind="mining", summary="xmrig killed", node=1):
+    return SimpleNamespace(
+        kind=kind,
+        node=node,
+        summary=summary,
+        email="ada@us.es",
+        reservation_id=7,
+        model="",
+        detail="pid 123",
+        at=datetime(2026, 11, 14, 18, 0),
+    )
+
+
+def test_one_incident_names_the_machine_in_the_subject(outbox):
+    AlertsService().lab_incidents([incident()])
+    (mail,) = outbox.sent
+    assert mail.subject == "Incidencia en el Spark 1: xmrig killed"
+    assert "[mining] Spark 1: xmrig killed" in mail.body
+    assert "Quién: ada@us.es" in mail.body
+    assert "Reserva: 7" in mail.body
+    assert "https://spark.example.org/sessions/admin/incidents" in mail.body
+
+
+def test_several_incidents_go_in_one_mail(outbox):
+    AlertsService().lab_incidents([incident(), incident("gpu", "GPU 100 %", 2)])
+    (mail,) = outbox.sent
+    assert mail.subject == "2 incidencias (gpu, mining)"
+    assert "Spark 2: GPU 100 %" in mail.body
+
+
+def test_a_booking_that_waits(outbox):
+    r = SimpleNamespace(
+        user=SimpleNamespace(email="ada@us.es"),
+        model="",
+        mode="code",
+        node_list=[1],
+        start=datetime(2026, 11, 16, 9, 0),
+        end=datetime(2026, 11, 16, 10, 30),
+        memory_gb=40,
+        note="",
+    )
+    AlertsService().reservation_pending(r)
+    (mail,) = outbox.sent
+    assert mail.subject == "Reserva por aprobar: ada@us.es"
+    assert "Modo: code" in mail.body
+    assert "Memoria: 40 GB" in mail.body
+    assert "https://spark.example.org/" in mail.body
+
+
+def boom():
+    try:
+        raise ValueError("bad value")
+    except ValueError as e:
+        return e
+
+
+def test_an_error_is_told_once_while_quiet(outbox):
+    alerts = AlertsService()
+    alerts.error(boom())
+    alerts.error(boom())
+    (mail,) = outbox.sent
+    assert mail.subject == "Error: ValueError en /"
+    assert "ValueError: bad value" in mail.body
+    assert "Traceback" in mail.body
+
+
+def test_errors_can_be_left_out(outbox, test_app, monkeypatch):
+    monkeypatch.setitem(test_app.config, "ALERTS_ERRORS", False)
+    AlertsService().error(boom())
+    assert outbox.sent == []
+
+
+def test_quiet_zero_tells_every_time(outbox, test_app, monkeypatch):
+    monkeypatch.setitem(test_app.config, "ALERTS_QUIET_MINUTES", 0)
+    alerts = AlertsService()
+    alerts.error(boom())
+    alerts.error(boom())
+    assert len(outbox.sent) == 2
+
+
+def test_a_receiver_that_fails_never_raises(outbox, monkeypatch):
+    monkeypatch.setattr(signals, "_alerts", lambda: 1 / 0)
+    signals.on_lab_incident(None, incidents=[incident()])
+    signals.on_reservation_pending(None, reservation=None)
+    signals.on_exception(None, exception=boom())

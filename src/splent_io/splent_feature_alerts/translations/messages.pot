@@ -1,0 +1,97 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: splent_feature_alerts\n"
+"Language: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, python-format
+msgid "Account request: %(who)s"
+msgstr ""
+
+#, python-format
+msgid "%(who)s asks for an account."
+msgstr ""
+
+#, python-format
+msgid "Email: %(email)s"
+msgstr ""
+
+#, python-format
+msgid "Profile: %(profile)s"
+msgstr ""
+
+#, python-format
+msgid "Reason: %(reason)s"
+msgstr ""
+
+#, python-format
+msgid "Decide: %(url)s"
+msgstr ""
+
+#, python-format
+msgid "Booking to approve: %(who)s"
+msgstr ""
+
+#, python-format
+msgid "%(who)s booked and waits for approval."
+msgstr ""
+
+#, python-format
+msgid "Mode: %(mode)s"
+msgstr ""
+
+#, python-format
+msgid "What: %(what)s"
+msgstr ""
+
+#, python-format
+msgid "Where: %(where)s"
+msgstr ""
+
+#, python-format
+msgid "When: %(start)s → %(end)s"
+msgstr ""
+
+#, python-format
+msgid "Memory: %(gb)s GB"
+msgstr ""
+
+#, python-format
+msgid "Note: %(note)s"
+msgstr ""
+
+#, python-format
+msgid "Who: %(email)s"
+msgstr ""
+
+#, python-format
+msgid "Booking: %(id)s"
+msgstr ""
+
+#, python-format
+msgid "Model: %(model)s"
+msgstr ""
+
+#, python-format
+msgid "Incidents: %(url)s"
+msgstr ""
+
+#, python-format
+msgid "Incident on Spark %(node)s: %(summary)s"
+msgstr ""
+
+#, python-format
+msgid "%(n)s incidents (%(kinds)s)"
+msgstr ""
+
+#, python-format
+msgid "Error: %(type)s in %(where)s"
+msgstr ""
+
+#, python-format
+msgid "The same error stays quiet for %(n)s minutes."
+msgstr ""
+
