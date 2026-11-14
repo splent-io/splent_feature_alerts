@@ -39,7 +39,7 @@ exclude = ["*.tests", "*.tests.*"]
 cli_version = "1.63.1"
 
 [tool.splent.contract]
-description = "Mails the administrators account requests, bookings to approve, incidents on the machines and errors"
+description = "Mails the administrators account requests, bookings to approve, incidents on the machines and errors, and the person who booked when it is decided, ready and about to end"
 archetype = "service"
 
 [tool.splent.contract.provides]
@@ -60,7 +60,7 @@ test = { usage = "", help = "Send a test alert to ALERTS_TO now." }
 features = []
 features_optional = ["account_approval", "auth", "lab_sessions", "mail", "reservations"]
 env_vars = ["ALERTS_SITE_URL", "ALERTS_TO"]
-signals  = ["lab-incident", "reservation-pending", "user-registered"]
+signals  = ["lab-incident", "reservation-decided", "reservation-pending", "session-ending", "session-ready", "user-registered"]
 
 [tool.splent.contract.extensible]
 services  = ["AlertsService"]
@@ -72,5 +72,6 @@ routes    = true
 [tool.splent.config]
 ALERTS_TO = ""
 ALERTS_SITE_URL = ""
+ALERTS_USERS = "true"
 ALERTS_ERRORS = "true"
 ALERTS_QUIET_MINUTES = "30"

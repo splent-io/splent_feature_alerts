@@ -1,5 +1,7 @@
 """Mails to the administrators about what needs them: a request for an
-account, a booking that waits, an incident on a machine, an error.
+account, a booking that waits, an incident on a machine, an error. And,
+with ALERTS_USERS, to the person who booked: their booking was decided,
+their session is ready, it is about to end.
 
 Every mail goes through the mail feature's MailService, so it is kept in
 its outbox, retried and shown on /admin/mail when it fails. Nothing here
@@ -45,10 +47,10 @@ def link(endpoint, **values) -> str:
 class AlertsService:
     """Sends the alerts. Reached with service_proxy("AlertsService")."""
 
-    def send(self, subject: str, lines) -> bool:
-        """Mail ``subject`` and ``lines`` (joined by line breaks) to
-        ALERTS_TO. Returns whether it went or is on its way."""
-        to = recipients()
+    def send(self, subject: str, lines, to=None) -> bool:
+        """Mail ``subject`` and ``lines`` (joined by line breaks) to ``to``,
+        ALERTS_TO when not given. Returns whether it went or is on its way."""
+        to = [to] if isinstance(to, str) else (to or recipients())
         if not to:
             current_app.logger.info("alert not mailed (ALERTS_TO empty): %s", subject)
             return False
@@ -164,6 +166,95 @@ class AlertsService:
             )
             self.send(subject, lines)
 
+    # -- what the person who booked is told -------------------------------
+
+    def _owner(self, r):
+        """The address of the owner of ``r`` when owners are told, or None."""
+        if not current_app.config.get("ALERTS_USERS", True):
+            return None
+        user = getattr(r, "user", None)
+        return getattr(user, "email", None) or None
+
+    def reservation_decided(self, r, approved, when="", where=""):
+        to = self._owner(r)
+        if not to:
+            return
+        with _locale():
+            when = _span(r) or when
+            self.send(
+                gettext("Booking approved: %(when)s", when=when)
+                if approved
+                else gettext("Booking not approved: %(when)s", when=when),
+                [
+                    gettext("Your booking was approved.")
+                    if approved
+                    else gettext("Your booking was not approved."),
+                    "",
+                    gettext("What: %(what)s", what=r.model) if r.model else None,
+                    gettext("Where: %(where)s", where=where) if where else None,
+                    gettext("When: %(when)s", when=when) if when else None,
+                    "",
+                    _link_line("Your bookings: %(url)s", "reservations.mine"),
+                ],
+                to=to,
+            )
+
+    def session_ready(self, r):
+        to = self._owner(r)
+        if not to:
+            return
+        with _locale():
+            what = r.model or gettext("Your session")
+            self.send(
+                gettext("Ready: %(what)s", what=what),
+                [
+                    gettext(
+                        "%(what)s is ready on %(where)s until %(until)s.",
+                        what=what,
+                        where=_where(r),
+                        until=_at(r.end),
+                    ),
+                    "",
+                    _link_line(
+                        "Go in: %(url)s", "lab_sessions.session", reservation_id=r.id
+                    ),
+                ],
+                to=to,
+            )
+
+    def session_ending(self, r, minutes, options=()):
+        to = self._owner(r)
+        if not to:
+            return
+        with _locale():
+            lines = [
+                gettext(
+                    "Your session on %(where)s ends at %(until)s.",
+                    where=_where(r),
+                    until=_at(r.end),
+                ),
+                "",
+            ]
+            if options:
+                lines.append(gettext("What comes after is free. You can extend it:"))
+                lines += [
+                    gettext("+%(step)s min, until %(end)s", step=step, end=_at(end))
+                    for step, end in options
+                ]
+                lines += [
+                    "",
+                    _link_line(
+                        "Extend: %(url)s", "lab_sessions.session", reservation_id=r.id
+                    ),
+                ]
+            else:
+                lines.append(
+                    gettext("What comes after is taken: it cannot be extended.")
+                )
+            self.send(
+                gettext("Your session ends in %(n)s min", n=minutes), lines, to=to
+            )
+
     def error(self, exception):
         if not current_app.config.get("ALERTS_ERRORS", True):
             return
@@ -209,11 +300,39 @@ class AlertsService:
             )
 
 
-def _link_line(message, endpoint):
+def _link_line(message, endpoint, **values):
     """``message`` with the address of ``endpoint``, or None (no line) when
     the product has no such page."""
-    url = link(endpoint)
+    url = link(endpoint, **values)
     return gettext(message, url=url) if url else None
+
+
+def _timeutil():
+    try:
+        from splent_io.splent_feature_reservations import timeutil
+    except ImportError:
+        return None
+    return timeutil
+
+
+def _at(utc) -> str:
+    """A time of today as people read it here: '21:30' in local time."""
+    t = _timeutil()
+    return t.pretty(utc, with_day=False) if t else f"{utc:%H:%M} UTC"
+
+
+def _span(r) -> str:
+    t = _timeutil()
+    return t.pretty_range(r.start, r.end) if t else ""
+
+
+def _where(r) -> str:
+    try:
+        from splent_io.splent_feature_reservations.services import nodes_label
+
+        return nodes_label(r.node_list) or "Spark"
+    except Exception:
+        return ", ".join(f"Spark {n}" for n in getattr(r, "node_list", []) or [])
 
 
 def _locale():

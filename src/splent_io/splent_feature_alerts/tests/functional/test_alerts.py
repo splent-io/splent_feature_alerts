@@ -200,3 +200,80 @@ def test_a_receiver_that_fails_never_raises(outbox, monkeypatch):
     signals.on_lab_incident(None, incidents=[incident()])
     signals.on_reservation_pending(None, reservation=None)
     signals.on_exception(None, exception=boom())
+
+
+# -- the person who booked --------------------------------------------------
+
+
+def booking(**over):
+    values = dict(
+        id=7,
+        user=SimpleNamespace(email="ada@us.es"),
+        model="Qwen/Qwen3-8B",
+        mode="model",
+        node_list=[1],
+        start=datetime(2026, 11, 16, 9, 0),
+        end=datetime(2026, 11, 16, 13, 0),
+        memory_gb=40,
+        note="",
+    )
+    values.update(over)
+    return SimpleNamespace(**values)
+
+
+def test_the_owner_hears_how_their_booking_was_decided(outbox):
+    AlertsService().reservation_decided(booking(), True, where="Spark 1")
+    AlertsService().reservation_decided(booking(), False, where="Spark 1")
+    yes, no = outbox.sent
+    assert yes.to == ["ada@us.es"] and no.to == ["ada@us.es"]
+    assert yes.subject.startswith("Reserva aprobada: ")
+    assert no.subject.startswith("Reserva no aprobada: ")
+    assert "Tu reserva se ha aprobado." in yes.body
+    assert "Tu reserva no se ha aprobado." in no.body
+    assert "Qué: Qwen/Qwen3-8B" in yes.body
+    assert_link(yes, "reservations.mine", "/")
+
+
+def test_the_owner_hears_their_session_is_ready(outbox):
+    AlertsService().session_ready(booking())
+    (mail,) = outbox.sent
+    assert mail.to == ["ada@us.es"]
+    assert mail.subject == "Lista: Qwen/Qwen3-8B"
+    assert "Qwen/Qwen3-8B está lista en " in mail.body
+    assert_link(mail, "lab_sessions.session", "/sessions/7")
+
+
+def test_the_owner_hears_the_end_and_what_it_can_be_extended_by(outbox):
+    r = booking()
+    AlertsService().session_ending(
+        r, 14, [(30, datetime(2026, 11, 16, 13, 30)), (60, datetime(2026, 11, 16, 14))]
+    )
+    AlertsService().session_ending(r, 14, [])
+    free, taken = outbox.sent
+    assert free.subject == "Tu sesión termina en 14 min"
+    assert free.to == ["ada@us.es"]
+    assert "Lo siguiente está libre. Puedes ampliarla:" in free.body
+    assert "+30 min, hasta " in free.body and "+60 min, hasta " in free.body
+    assert_link(free, "lab_sessions.session", "/sessions/7")
+    assert "Lo siguiente está ocupado: no se puede ampliar." in taken.body
+    assert "+30 min" not in taken.body
+
+
+def test_owners_can_be_left_out(outbox, test_app, monkeypatch):
+    monkeypatch.setitem(test_app.config, "ALERTS_USERS", False)
+    AlertsService().session_ready(booking())
+    AlertsService().session_ending(booking(), 14, [])
+    AlertsService().reservation_decided(booking(), True)
+    assert outbox.sent == []
+
+
+def test_owner_mails_need_an_owner(outbox):
+    AlertsService().session_ready(booking(user=None))
+    assert outbox.sent == []
+
+
+def test_owner_receivers_never_raise(outbox, monkeypatch):
+    monkeypatch.setattr(signals, "_alerts", lambda: 1 / 0)
+    signals.on_reservation_decided(None, reservation=None, approved=True)
+    signals.on_session_ready(None, reservation=None)
+    signals.on_session_ending(None, reservation=None, minutes=3, options=[])

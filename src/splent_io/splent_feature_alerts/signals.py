@@ -4,6 +4,8 @@
   with account_approval is a request an administrator decides.
 - reservations' ``reservation-pending``: a booking waiting for approval.
 - lab_sessions' ``lab-incident``: what a machine's agent reported.
+- reservations' ``reservation-decided`` and lab_sessions' ``session-ready``
+  and ``session-ending``: mailed to the person who booked (ALERTS_USERS).
 - Flask's ``got_request_exception``: an error the app did not handle,
   connected in init_feature.
 
@@ -55,6 +57,35 @@ def on_lab_incident(sender, incidents, **kwargs):
             _alerts().lab_incidents(list(incidents))
     except Exception:
         current_app.logger.exception("incident alert failed")
+
+
+@connect_signal("reservation-decided", "splent_feature_alerts")
+def on_reservation_decided(sender, reservation, approved, **kwargs):
+    try:
+        _alerts().reservation_decided(
+            reservation,
+            approved,
+            when=kwargs.get("when") or "",
+            where=kwargs.get("where") or "",
+        )
+    except Exception:
+        current_app.logger.exception("decision mail failed")
+
+
+@connect_signal("session-ready", "splent_feature_alerts")
+def on_session_ready(sender, reservation, **kwargs):
+    try:
+        _alerts().session_ready(reservation)
+    except Exception:
+        current_app.logger.exception("ready mail failed")
+
+
+@connect_signal("session-ending", "splent_feature_alerts")
+def on_session_ending(sender, reservation, minutes=None, options=(), **kwargs):
+    try:
+        _alerts().session_ending(reservation, minutes, list(options or ()))
+    except Exception:
+        current_app.logger.exception("ending mail failed")
 
 
 def on_exception(sender, exception, **kwargs):
