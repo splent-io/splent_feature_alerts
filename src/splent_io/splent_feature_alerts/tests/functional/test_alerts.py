@@ -328,7 +328,8 @@ def test_the_buttons_of_a_mail_speak_its_language(outbox, monkeypatch):
     assert "Tus reservas: https://x/y" in decided
     for body in (ready, ending, decided):
         assert not any(
-            word in body for word in ("Go in:", "Extend:", "Another time:", "Your bookings:")
+            word in body
+            for word in ("Go in:", "Extend:", "Another time:", "Your bookings:")
         )
 
 

@@ -110,7 +110,9 @@ class AlertsService:
                     else None,
                     gettext("Reason: %(reason)s", reason=reason) if reason else None,
                     "",
-                    _link_line(N_("Decide: %(url)s"), "account_approval.admin_requests"),
+                    _link_line(
+                        N_("Decide: %(url)s"), "account_approval.admin_requests"
+                    ),
                 ],
             )
 
@@ -263,7 +265,9 @@ class AlertsService:
                     ),
                     "",
                     _link_line(
-                        N_("Go in: %(url)s"), "lab_sessions.session", reservation_id=r.id
+                        N_("Go in: %(url)s"),
+                        "lab_sessions.session",
+                        reservation_id=r.id,
                     ),
                 ],
                 to=to,
@@ -291,7 +295,9 @@ class AlertsService:
                 lines += [
                     "",
                     _link_line(
-                        N_("Extend: %(url)s"), "lab_sessions.session", reservation_id=r.id
+                        N_("Extend: %(url)s"),
+                        "lab_sessions.session",
+                        reservation_id=r.id,
                     ),
                     _link_line(
                         N_("Another time: %(url)s"),
