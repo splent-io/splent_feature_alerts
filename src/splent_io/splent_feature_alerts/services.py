@@ -110,7 +110,7 @@ class AlertsService:
                     else None,
                     gettext("Reason: %(reason)s", reason=reason) if reason else None,
                     "",
-                    _link_line("Decide: %(url)s", "account_approval.admin_requests"),
+                    _link_line(N_("Decide: %(url)s"), "account_approval.admin_requests"),
                 ],
             )
 
@@ -129,7 +129,7 @@ class AlertsService:
                     gettext("Memory: %(gb)s GB", gb=r.memory_gb),
                     gettext("Note: %(note)s", note=r.note) if r.note else None,
                     "",
-                    _link_line("Decide: %(url)s", "reservations.admin_pending"),
+                    _link_line(N_("Decide: %(url)s"), "reservations.admin_pending"),
                 ],
             )
 
@@ -172,7 +172,7 @@ class AlertsService:
                     "",
                 ]
             lines.append(
-                _link_line("Incidents: %(url)s", "lab_sessions.admin_incidents")
+                _link_line(N_("Incidents: %(url)s"), "lab_sessions.admin_incidents")
             )
             first = incidents[0]
             subject = (
@@ -200,11 +200,11 @@ class AlertsService:
             if first.reservation_id:
                 lines.append(
                     _link_line(
-                        "Your session: %(url)s",
+                        N_("Your session: %(url)s"),
                         "lab_sessions.session",
                         reservation_id=first.reservation_id,
                     )
-                    or _link_line("Your bookings: %(url)s", "reservations.mine")
+                    or _link_line(N_("Your bookings: %(url)s"), "reservations.mine")
                 )
             subject = (
                 _owner_subject(first)
@@ -241,7 +241,7 @@ class AlertsService:
                     gettext("Where: %(where)s", where=where) if where else None,
                     gettext("When: %(when)s", when=when) if when else None,
                     "",
-                    _link_line("Your bookings: %(url)s", "reservations.mine"),
+                    _link_line(N_("Your bookings: %(url)s"), "reservations.mine"),
                 ],
                 to=to,
             )
@@ -263,7 +263,7 @@ class AlertsService:
                     ),
                     "",
                     _link_line(
-                        "Go in: %(url)s", "lab_sessions.session", reservation_id=r.id
+                        N_("Go in: %(url)s"), "lab_sessions.session", reservation_id=r.id
                     ),
                 ],
                 to=to,
@@ -291,7 +291,12 @@ class AlertsService:
                 lines += [
                     "",
                     _link_line(
-                        "Extend: %(url)s", "lab_sessions.session", reservation_id=r.id
+                        N_("Extend: %(url)s"), "lab_sessions.session", reservation_id=r.id
+                    ),
+                    _link_line(
+                        N_("Another time: %(url)s"),
+                        "reservations.change",
+                        reservation_id=r.id,
                     ),
                 ]
             else:
@@ -417,9 +422,15 @@ def _owner_lines(incident) -> list:
     ]
 
 
+def N_(message):
+    """Marks ``message`` for the catalog and leaves it as it is: _link_line
+    translates it, in the reader's language, once the address is known."""
+    return message
+
+
 def _link_line(message, endpoint, **values):
-    """``message`` with the address of ``endpoint``, or None (no line) when
-    the product has no such page."""
+    """``message`` (marked with N_) with the address of ``endpoint``, or None
+    (no line) when the product has no such page."""
     url = link(endpoint, **values)
     return gettext(message, url=url) if url else None
 

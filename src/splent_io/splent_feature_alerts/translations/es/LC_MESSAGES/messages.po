@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  splent_feature_alerts\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-24 14:29+0000\n"
+"POT-Creation-Date: 2026-11-24 20:52+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -12,7 +12,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.17.0\n"
 
 #: src/splent_io/splent_feature_alerts/services.py:103
 #, python-format
@@ -38,6 +38,12 @@ msgstr "Perfil: %(profile)s"
 #, python-format
 msgid "Reason: %(reason)s"
 msgstr "Motivo: %(reason)s"
+
+#: src/splent_io/splent_feature_alerts/services.py:113
+#: src/splent_io/splent_feature_alerts/services.py:132
+#, python-format
+msgid "Decide: %(url)s"
+msgstr "Decidir: %(url)s"
 
 #: src/splent_io/splent_feature_alerts/services.py:121
 #, python-format
@@ -83,7 +89,7 @@ msgid "Note: %(note)s"
 msgstr "Nota: %(note)s"
 
 #: src/splent_io/splent_feature_alerts/services.py:166
-#: src/splent_io/splent_feature_alerts/services.py:337
+#: src/splent_io/splent_feature_alerts/services.py:342
 #, python-format
 msgid "Who: %(email)s"
 msgstr "Quién: %(email)s"
@@ -98,6 +104,11 @@ msgstr "Reserva: %(id)s"
 msgid "Model: %(model)s"
 msgstr "Modelo: %(model)s"
 
+#: src/splent_io/splent_feature_alerts/services.py:175
+#, python-format
+msgid "Incidents: %(url)s"
+msgstr "Incidencias: %(url)s"
+
 #: src/splent_io/splent_feature_alerts/services.py:180
 #, python-format
 msgid "Incident on Spark %(node)s: %(summary)s"
@@ -107,6 +118,17 @@ msgstr "Incidencia en el Spark %(node)s: %(summary)s"
 #, python-format
 msgid "%(n)s incidents (%(kinds)s)"
 msgstr "%(n)s incidencias (%(kinds)s)"
+
+#: src/splent_io/splent_feature_alerts/services.py:203
+#, python-format
+msgid "Your session: %(url)s"
+msgstr "Tu sesión: %(url)s"
+
+#: src/splent_io/splent_feature_alerts/services.py:207
+#: src/splent_io/splent_feature_alerts/services.py:244
+#, python-format
+msgid "Your bookings: %(url)s"
+msgstr "Tus reservas: %(url)s"
 
 #: src/splent_io/splent_feature_alerts/services.py:212
 #, python-format
@@ -145,6 +167,11 @@ msgstr "Lista: %(what)s"
 msgid "%(what)s is ready on %(where)s until %(until)s."
 msgstr "%(what)s está lista en %(where)s hasta las %(until)s."
 
+#: src/splent_io/splent_feature_alerts/services.py:266
+#, python-format
+msgid "Go in: %(url)s"
+msgstr "Entrar: %(url)s"
+
 #: src/splent_io/splent_feature_alerts/services.py:279
 #, python-format
 msgid "Your session on %(where)s ends at %(until)s."
@@ -159,59 +186,69 @@ msgstr "Lo siguiente está libre. Puedes ampliarla:"
 msgid "+%(step)s min, until %(end)s"
 msgstr "+%(step)s min, hasta las %(end)s"
 
-#: src/splent_io/splent_feature_alerts/services.py:299
+#: src/splent_io/splent_feature_alerts/services.py:294
+#, python-format
+msgid "Extend: %(url)s"
+msgstr "Ampliar: %(url)s"
+
+#: src/splent_io/splent_feature_alerts/services.py:297
+#, python-format
+msgid "Another time: %(url)s"
+msgstr "Otra hora: %(url)s"
+
+#: src/splent_io/splent_feature_alerts/services.py:304
 msgid "What comes after is taken: it cannot be extended."
 msgstr "Lo siguiente está ocupado: no se puede ampliar."
 
-#: src/splent_io/splent_feature_alerts/services.py:302
+#: src/splent_io/splent_feature_alerts/services.py:307
 #, python-format
 msgid "Your session ends in %(n)s min"
 msgstr "Tu sesión termina en %(n)s min"
 
-#: src/splent_io/splent_feature_alerts/services.py:331
+#: src/splent_io/splent_feature_alerts/services.py:336
 #, python-format
 msgid "Error: %(type)s in %(where)s"
 msgstr "Error: %(type)s en %(where)s"
 
-#: src/splent_io/splent_feature_alerts/services.py:343
+#: src/splent_io/splent_feature_alerts/services.py:348
 #, python-format
 msgid "The same error stays quiet for %(n)s minutes."
 msgstr "El mismo error no se vuelve a avisar en %(n)s minutos."
 
-#: src/splent_io/splent_feature_alerts/services.py:356
+#: src/splent_io/splent_feature_alerts/services.py:361
 msgid "your session"
 msgstr "tu sesión"
 
-#: src/splent_io/splent_feature_alerts/services.py:362
+#: src/splent_io/splent_feature_alerts/services.py:367
 #, python-format
 msgid "Your session with %(what)s stopped"
 msgstr "Tu sesión con %(what)s se ha detenido"
 
-#: src/splent_io/splent_feature_alerts/services.py:364
+#: src/splent_io/splent_feature_alerts/services.py:369
 #, python-format
 msgid "%(what)s could not be prepared to load quickly"
 msgstr "No se ha podido preparar %(what)s para cargarlo rápido"
 
-#: src/splent_io/splent_feature_alerts/services.py:366
+#: src/splent_io/splent_feature_alerts/services.py:371
 msgid "Your files from the session could not be saved"
 msgstr "No se han podido guardar los archivos de tu sesión"
 
-#: src/splent_io/splent_feature_alerts/services.py:367
+#: src/splent_io/splent_feature_alerts/services.py:372
 #, python-format
 msgid "A problem with %(what)s"
 msgstr "Un problema con %(what)s"
 
-#: src/splent_io/splent_feature_alerts/services.py:375
+#: src/splent_io/splent_feature_alerts/services.py:380
 #, python-format
 msgid "What it said: %(summary)s"
 msgstr "Lo que dijo: %(summary)s"
 
-#: src/splent_io/splent_feature_alerts/services.py:382
+#: src/splent_io/splent_feature_alerts/services.py:387
 #, python-format
 msgid "The server of %(what)s stopped on %(where)s."
 msgstr "El servidor de %(what)s se ha detenido en %(where)s."
 
-#: src/splent_io/splent_feature_alerts/services.py:386
+#: src/splent_io/splent_feature_alerts/services.py:391
 msgid ""
 "It usually happens when the model does not fit in memory or the server "
 "cannot run it. Try another model, or a quantised version of this one."
@@ -219,45 +256,30 @@ msgstr ""
 "Suele pasar cuando el modelo no cabe en memoria o el servidor no puede "
 "ejecutarlo. Prueba con otro modelo o con una versión cuantizada de este."
 
-#: src/splent_io/splent_feature_alerts/services.py:394
+#: src/splent_io/splent_feature_alerts/services.py:399
 #, python-format
 msgid ""
-"%(what)s could not be rewritten in small files on %(where)s, so it loads the"
-" slow way, if it loads."
+"%(what)s could not be rewritten in small files on %(where)s, so it loads "
+"the slow way, if it loads."
 msgstr ""
-"No se ha podido reescribir %(what)s en ficheros pequeños en %(where)s, así "
-"que carga por la vía lenta, si llega a cargar."
+"No se ha podido reescribir %(what)s en ficheros pequeños en %(where)s, "
+"así que carga por la vía lenta, si llega a cargar."
 
-#: src/splent_io/splent_feature_alerts/services.py:405
+#: src/splent_io/splent_feature_alerts/services.py:410
 #, python-format
 msgid ""
 "Your home folder on %(where)s could not be kept in your storage when the "
 "session ended."
 msgstr ""
-"Al terminar la sesión no se ha podido guardar tu carpeta de %(where)s en tu "
-"almacén."
+"Al terminar la sesión no se ha podido guardar tu carpeta de %(where)s en "
+"tu almacén."
 
-#: src/splent_io/splent_feature_alerts/services.py:410
+#: src/splent_io/splent_feature_alerts/services.py:415
 msgid "The administrators have been told."
 msgstr "Se ha avisado a los administradores."
 
-#: src/splent_io/splent_feature_alerts/services.py:414
+#: src/splent_io/splent_feature_alerts/services.py:419
 #, python-format
 msgid "Something went wrong with %(what)s on %(where)s."
 msgstr "Algo ha fallado con %(what)s en %(where)s."
-
-#~ msgid "Decide: %(url)s"
-#~ msgstr "Decidir: %(url)s"
-
-#~ msgid "Incidents: %(url)s"
-#~ msgstr "Incidencias: %(url)s"
-
-#~ msgid "Your bookings: %(url)s"
-#~ msgstr "Tus reservas: %(url)s"
-
-#~ msgid "Go in: %(url)s"
-#~ msgstr "Entrar: %(url)s"
-
-#~ msgid "Extend: %(url)s"
-#~ msgstr "Ampliar: %(url)s"
 

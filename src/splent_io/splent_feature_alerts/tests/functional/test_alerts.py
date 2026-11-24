@@ -55,7 +55,8 @@ def assert_link(mail, endpoint, path):
     if endpoint in current_app.view_functions:
         assert "https://spark.example.org" + path in mail.body
     else:
-        assert "https://" not in mail.body and ": \n" not in mail.body
+        assert "https://spark.example.org" + path not in mail.body
+        assert ": \n" not in mail.body
 
 
 def test_nobody_to_tell_sends_nothing(outbox, test_app, monkeypatch):
@@ -308,8 +309,27 @@ def test_the_owner_hears_the_end_and_what_it_can_be_extended_by(outbox):
     assert "Lo siguiente está libre. Puedes ampliarla:" in free.body
     assert "+30 min, hasta " in free.body and "+60 min, hasta " in free.body
     assert_link(free, "lab_sessions.session", "/sessions/7")
+    assert_link(free, "reservations.change", "/bookings/7/change")
     assert "Lo siguiente está ocupado: no se puede ampliar." in taken.body
     assert "+30 min" not in taken.body
+
+
+def test_the_buttons_of_a_mail_speak_its_language(outbox, monkeypatch):
+    """The «Label: address» lines become buttons; their label was left out
+    of the catalog once, and a Spanish mail had English buttons."""
+    monkeypatch.setattr(services, "link", lambda endpoint, **values: "https://x/y")
+    r = booking()
+    AlertsService().session_ready(r)
+    AlertsService().session_ending(r, 14, [(30, datetime(2026, 11, 16, 13, 30))])
+    AlertsService().reservation_decided(r, True)
+    ready, ending, decided = (mail.body for mail in outbox.sent)
+    assert "Entrar: https://x/y" in ready
+    assert "Ampliar: https://x/y" in ending and "Otra hora: https://x/y" in ending
+    assert "Tus reservas: https://x/y" in decided
+    for body in (ready, ending, decided):
+        assert not any(
+            word in body for word in ("Go in:", "Extend:", "Another time:", "Your bookings:")
+        )
 
 
 def test_owners_can_be_left_out(outbox, test_app, monkeypatch):
