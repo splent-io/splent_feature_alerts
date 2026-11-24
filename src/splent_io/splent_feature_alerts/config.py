@@ -15,6 +15,16 @@ ALERTS_ERRORS
 ALERTS_QUIET_MINUTES
     Minutes the same error (its type and where) stays quiet after its mail.
     Default 30.
+ALERTS_ADMIN_INCIDENTS
+    The kinds of incident a machine reports that are mailed to ALERTS_TO:
+    what is the system's to fix. Default start,agent,mining,gpu,save. A
+    "gpu" incident while a booking runs on the machine is that booking's own
+    work, and is never mailed.
+ALERTS_OWNER_INCIDENTS
+    The kinds of incident mailed to the person whose session it was (with
+    ALERTS_USERS), in words for them: what happened and what to try.
+    Default model,reshard,save. A kind in neither list is only recorded,
+    on the incidents page.
 """
 
 import os
@@ -42,5 +52,11 @@ def inject_config(app):
             "ALERTS_USERS": _bool("ALERTS_USERS", True),
             "ALERTS_ERRORS": _bool("ALERTS_ERRORS", True),
             "ALERTS_QUIET_MINUTES": _int("ALERTS_QUIET_MINUTES", 30),
+            "ALERTS_ADMIN_INCIDENTS": os.getenv(
+                "ALERTS_ADMIN_INCIDENTS", "start,agent,mining,gpu,save"
+            ),
+            "ALERTS_OWNER_INCIDENTS": os.getenv(
+                "ALERTS_OWNER_INCIDENTS", "model,reshard,save"
+            ),
         }
     )

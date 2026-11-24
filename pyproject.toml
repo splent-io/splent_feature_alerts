@@ -59,7 +59,7 @@ test = { usage = "", help = "Send a test alert to ALERTS_TO now." }
 [tool.splent.contract.requires]
 features = []
 features_optional = ["account_approval", "auth", "lab_sessions", "mail", "reservations"]
-env_vars = ["ALERTS_SITE_URL", "ALERTS_TO"]
+env_vars = ["ALERTS_ADMIN_INCIDENTS", "ALERTS_OWNER_INCIDENTS", "ALERTS_SITE_URL", "ALERTS_TO"]
 signals  = ["lab-incident", "reservation-decided", "reservation-pending", "session-ending", "session-ready", "user-registered"]
 
 [tool.splent.contract.extensible]
@@ -75,3 +75,8 @@ ALERTS_SITE_URL = ""
 ALERTS_USERS = "true"
 ALERTS_ERRORS = "true"
 ALERTS_QUIET_MINUTES = "30"
+# The kinds of machine incident mailed to ALERTS_TO (the system's to fix);
+# a "gpu" one while a booking runs there is never mailed.
+ALERTS_ADMIN_INCIDENTS = "start,agent,mining,gpu,save"
+# The kinds mailed to the person whose session it was, in words for them.
+ALERTS_OWNER_INCIDENTS = "model,reshard,save"

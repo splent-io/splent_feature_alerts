@@ -1,7 +1,8 @@
 """Mails to the administrators about what needs them: a request for an
-account, a booking that waits, an incident on a machine, an error. And,
-with ALERTS_USERS, to the person who booked: their booking was decided,
-their session is ready, it is about to end.
+account, a booking that waits, an incident on a machine that is the
+system's to fix, an error. And, with ALERTS_USERS, to the person who
+booked: their booking was decided, their session is ready, it is about to
+end, it hit a problem of its own (its model stopped, say).
 
 Every mail goes through the mail feature's MailService, so it is kept in
 its outbox, retried and shown on /admin/mail when it fails. Nothing here
@@ -133,6 +134,29 @@ class AlertsService:
             )
 
     def lab_incidents(self, incidents):
+        """Each incident to whom it concerns: the administrators what is the
+        system's to fix (ALERTS_ADMIN_INCIDENTS), the person whose session
+        it was what happened to it (ALERTS_OWNER_INCIDENTS), both or
+        neither. Every one stays on the incidents page either way."""
+        admin = [i for i in incidents if self._for_admin(i)]
+        owners: dict[str, list] = {}
+        if current_app.config.get("ALERTS_USERS", True):
+            wanted = _kinds("ALERTS_OWNER_INCIDENTS")
+            for i in incidents:
+                if i.kind in wanted and getattr(i, "email", None):
+                    owners.setdefault(i.email, []).append(i)
+        if admin:
+            self._incidents_to_admin(admin)
+        for email, theirs in owners.items():
+            self._incidents_to_owner(email, theirs)
+
+    def _for_admin(self, incident) -> bool:
+        if incident.kind not in _kinds("ALERTS_ADMIN_INCIDENTS"):
+            return False
+        # The GPU at work while a booking runs there is that booking's work.
+        return not (incident.kind == "gpu" and incident.reservation_id)
+
+    def _incidents_to_admin(self, incidents):
         with _locale():
             kinds = sorted({i.kind for i in incidents})
             lines = []
@@ -165,6 +189,29 @@ class AlertsService:
                 )
             )
             self.send(subject, lines)
+
+    def _incidents_to_owner(self, email, incidents):
+        """What happened to their session, in their words: no log, no kind."""
+        with _locale():
+            lines = []
+            for i in incidents:
+                lines += [*_owner_lines(i), ""]
+            first = incidents[0]
+            if first.reservation_id:
+                lines.append(
+                    _link_line(
+                        "Your session: %(url)s",
+                        "lab_sessions.session",
+                        reservation_id=first.reservation_id,
+                    )
+                    or _link_line("Your bookings: %(url)s", "reservations.mine")
+                )
+            subject = (
+                _owner_subject(first)
+                if len(incidents) == 1
+                else gettext("%(n)s problems with your sessions", n=len(incidents))
+            )
+            self.send(subject, lines, to=email)
 
     # -- what the person who booked is told -------------------------------
 
@@ -298,6 +345,76 @@ class AlertsService:
                     ),
                 ],
             )
+
+
+def _kinds(setting) -> set[str]:
+    raw = str(current_app.config.get(setting, "") or "")
+    return {k.strip() for k in raw.split(",") if k.strip()}
+
+
+def _what(incident) -> str:
+    return incident.model or gettext("your session")
+
+
+def _owner_subject(incident) -> str:
+    what = _what(incident)
+    if incident.kind == "model":
+        return gettext("Your session with %(what)s stopped", what=what)
+    if incident.kind == "reshard":
+        return gettext("%(what)s could not be prepared to load quickly", what=what)
+    if incident.kind == "save":
+        return gettext("Your files from the session could not be saved")
+    return gettext("A problem with %(what)s", what=what)
+
+
+def _owner_lines(incident) -> list:
+    """What the person is told about one incident of their session."""
+    where = f"Spark {incident.node}"
+    what = _what(incident)
+    said = (
+        gettext("What it said: %(summary)s", summary=incident.summary)
+        if incident.summary
+        else None
+    )
+    if incident.kind == "model":
+        return [
+            gettext(
+                "The server of %(what)s stopped on %(where)s.", what=what, where=where
+            ),
+            said,
+            gettext(
+                "It usually happens when the model does not fit in memory or the "
+                "server cannot run it. Try another model, or a quantised version "
+                "of this one."
+            ),
+        ]
+    if incident.kind == "reshard":
+        return [
+            gettext(
+                "%(what)s could not be rewritten in small files on %(where)s, "
+                "so it loads the slow way, if it loads.",
+                what=what,
+                where=where,
+            ),
+            said,
+        ]
+    if incident.kind == "save":
+        told = "save" in _kinds("ALERTS_ADMIN_INCIDENTS")
+        return [
+            gettext(
+                "Your home folder on %(where)s could not be kept in your storage "
+                "when the session ended.",
+                where=where,
+            ),
+            said,
+            gettext("The administrators have been told.") if told else None,
+        ]
+    return [
+        gettext(
+            "Something went wrong with %(what)s on %(where)s.", what=what, where=where
+        ),
+        said,
+    ]
 
 
 def _link_line(message, endpoint, **values):

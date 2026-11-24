@@ -38,6 +38,9 @@ def outbox(test_app, monkeypatch, tmp_path):
         "ALERTS_SITE_URL": "https://spark.example.org/",
         "ALERTS_ERRORS": True,
         "ALERTS_QUIET_MINUTES": 30,
+        "ALERTS_USERS": True,
+        "ALERTS_ADMIN_INCIDENTS": "start,agent,mining,gpu,save",
+        "ALERTS_OWNER_INCIDENTS": "model,reshard,save",
         "BABEL_DEFAULT_LOCALE": "es",
     }.items():
         monkeypatch.setitem(test_app.config, key, value)
@@ -100,14 +103,14 @@ def test_a_sign_up_is_told_but_an_account_an_admin_opens_is_not(outbox, monkeypa
     assert calls == [{"full_name": "A", "profile": "pdi", "reason": ""}]
 
 
-def incident(kind="mining", summary="xmrig killed", node=1):
+def incident(kind="mining", summary="xmrig killed", node=1, reservation_id=7, model=""):
     return SimpleNamespace(
         kind=kind,
         node=node,
         summary=summary,
         email="ada@us.es",
-        reservation_id=7,
-        model="",
+        reservation_id=reservation_id,
+        model=model,
         detail="pid 123",
         at=datetime(2026, 11, 14, 18, 0),
     )
@@ -124,10 +127,60 @@ def test_one_incident_names_the_machine_in_the_subject(outbox):
 
 
 def test_several_incidents_go_in_one_mail(outbox):
-    AlertsService().lab_incidents([incident(), incident("gpu", "GPU 100 %", 2)])
+    AlertsService().lab_incidents(
+        [incident(), incident("gpu", "GPU 100 %", 2, reservation_id=None)]
+    )
     (mail,) = outbox.sent
     assert mail.subject == "2 incidencias (gpu, mining)"
     assert "Spark 2: GPU 100 %" in mail.body
+
+
+def test_a_model_that_stops_is_told_to_whoever_booked_not_the_admins(outbox):
+    AlertsService().lab_incidents(
+        [incident("model", "ValidationError: 1 validation error", model="acme/Big")]
+    )
+    (mail,) = outbox.sent
+    assert mail.to == ["ada@us.es"]
+    assert mail.subject == "Tu sesión con acme/Big se ha detenido"
+    assert "El servidor de acme/Big se ha detenido en Spark 1." in mail.body
+    assert "Lo que dijo: ValidationError: 1 validation error" in mail.body
+    assert "[model]" not in mail.body and "pid 123" not in mail.body
+    assert_link(mail, "lab_sessions.session", "/sessions/7")
+
+
+def test_the_gpu_at_work_during_a_booking_is_not_an_alarm(outbox):
+    AlertsService().lab_incidents([incident("gpu", "GPU at 96% for 30 min")])
+    assert outbox.sent == []
+    AlertsService().lab_incidents(
+        [incident("gpu", "GPU at 96% for 30 min", reservation_id=None)]
+    )
+    (mail,) = outbox.sent
+    assert mail.to == ["boss@us.es", "other@us.es"]
+
+
+def test_a_lost_home_is_told_to_both(outbox):
+    AlertsService().lab_incidents([incident("save", "rsync failed")])
+    admin, owner = outbox.sent
+    assert admin.to == ["boss@us.es", "other@us.es"] and owner.to == ["ada@us.es"]
+    assert owner.subject == "No se han podido guardar los archivos de tu sesión"
+    assert "Se ha avisado a los administradores." in owner.body
+
+
+def test_what_goes_where_is_the_product_s_choice(outbox, test_app, monkeypatch):
+    monkeypatch.setitem(test_app.config, "ALERTS_ADMIN_INCIDENTS", "model")
+    monkeypatch.setitem(test_app.config, "ALERTS_OWNER_INCIDENTS", "")
+    AlertsService().lab_incidents([incident("model", "boom"), incident("mining")])
+    (mail,) = outbox.sent
+    assert mail.to == ["boss@us.es", "other@us.es"] and "[model]" in mail.body
+    outbox.sent.clear()
+    AlertsService().lab_incidents([incident("slow_load", "plain load")])
+    assert outbox.sent == []
+
+
+def test_owners_left_out_hear_nothing_of_their_incidents(outbox, test_app, monkeypatch):
+    monkeypatch.setitem(test_app.config, "ALERTS_USERS", False)
+    AlertsService().lab_incidents([incident("model", "boom")])
+    assert outbox.sent == []
 
 
 def test_a_booking_that_waits(outbox):
