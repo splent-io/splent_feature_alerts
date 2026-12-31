@@ -16,8 +16,10 @@ import tempfile
 import time
 import traceback
 
-from flask import current_app, has_request_context, request, url_for
+from flask import current_app
 from flask_babel import force_locale, gettext
+
+from splent_io.splent_feature_alerts.web import asked, link
 
 #: Lines of a traceback a mail carries.
 TRACE_LINES = 40
@@ -31,18 +33,6 @@ STATE_DIR = os.path.join(tempfile.gettempdir(), "splent_alerts")
 def recipients(app=None) -> list[str]:
     raw = str((app or current_app).config.get("ALERTS_TO", "") or "")
     return [a.strip() for a in raw.split(",") if a.strip()]
-
-
-def link(endpoint, **values) -> str:
-    """The absolute address of ``endpoint``, or "" if it does not exist."""
-    try:
-        path = url_for(endpoint, **values)
-    except Exception:
-        return ""
-    base = str(current_app.config.get("ALERTS_SITE_URL", "") or "").rstrip("/")
-    if not base and has_request_context():
-        base = request.host_url.rstrip("/")
-    return base + path
 
 
 class AlertsService:
@@ -316,20 +306,7 @@ class AlertsService:
     def error(self, exception):
         if not current_app.config.get("ALERTS_ERRORS", True):
             return
-        where = ""
-        method = ""
-        who = ""
-        if has_request_context():
-            where = request.path
-            method = request.method
-            try:
-                from flask_login import current_user
-
-                if current_user and current_user.is_authenticated:
-                    who = current_user.email
-            except Exception:
-                pass
-        endpoint = request.endpoint if has_request_context() else ""
+        method, where, endpoint, who = asked()
         if self.quiet(("error", type(exception).__name__, endpoint or where)):
             return
         trace = traceback.format_exception(
